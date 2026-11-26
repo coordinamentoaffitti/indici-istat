@@ -1,0 +1,33 @@
+name: Aggiorna indici ISTAT
+
+on:
+  schedule:
+    - cron: '23 6 * * *'   # ogni giorno alle 06:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: indici-istat
+  cancel-in-progress: false
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Leggi la fonte e aggiorna istat.json
+        run: node scripts/aggiorna.mjs
+      - name: Pubblica se ci sono indici nuovi
+        run: |
+          if git diff --quiet -- istat.json; then echo "Nessuna modifica"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add istat.json
+          git commit -m "ISTAT: nuovi indici $(date -u +%Y-%m-%d)"
+          git push
